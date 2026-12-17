@@ -122,7 +122,7 @@ function createRaceCardHandler({fetchImpl=fetch,now=()=>Date.now(),timeoutMs=200
           url=next.url;continue;
         }break;
       }
-      if(!response?.ok)throw new ImportError('取得元に接続できませんでした。時間を置くか文字貼り付けを使ってください',502,'UPSTREAM');
+      if(!response?.ok)throw new ImportError('取得元が出馬表を返しませんでした（HTTP '+(response?.status||'不明')+'）。URLとページの公開状態を確認してください',502,'UPSTREAM_HTTP_'+(response?.status||'UNKNOWN'));
       const contentType=response.headers.get('content-type')||'';if(!/text\/html|application\/xhtml\+xml/i.test(contentType))throw new ImportError('取得元が出馬表を返しませんでした',502,'UPSTREAM');
       const html=decodePage(await readLimited(response,MAX_BYTES),contentType),value=parseRaceCardHtml(html,spec);
       cache.set(spec.url,{value,expires:now()+15*60*1000});if(cache.size>32)cache.delete(cache.keys().next().value);

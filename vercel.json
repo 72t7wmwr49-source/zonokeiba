@@ -45,5 +45,8 @@
     "api/race-card.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "regions": [
+    "hnd1"
+  ]
 }

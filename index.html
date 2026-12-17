@@ -24,7 +24,7 @@ td .mark-select{min-width:78px;width:auto;font-size:18px;font-weight:700;color:v
 details.ticket-slip{overflow:hidden;margin:18px 0;border:1px solid #adb3b9;border-radius:10px;padding:0;background:#fff;color:#282c31}
 .ticket-slip-header{list-style:none;margin:0;padding:15px 16px;background:#d5d7d9;color:#282c31}
 .ticket-slip-header::-webkit-details-marker{display:none}
-.ticket-heading{display:flex;align-items:center;gap:10px}.ticket-heading h3{flex:1;margin:0;font-size:18px;line-height:1.5;overflow-wrap:anywhere}
+.ticket-heading{display:flex;align-items:center;gap:10px}.ticket-heading h3{flex:1;margin:0;font-size:18px;line-height:1.5;word-break:keep-all;overflow-wrap:normal}
 .ticket-sequence{font-weight:800;font-variant-numeric:tabular-nums}.ticket-chevron{display:grid;place-items:center;width:30px;height:30px;border:1px solid #5a626d;border-radius:6px;background:#343b44;color:#fff;font-size:20px;line-height:1}
 .ticket-slip:not([open]) .ticket-chevron{transform:rotate(180deg)}
 .ticket-header-amounts{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap;margin-top:10px;font-size:13px;font-weight:650}.ticket-header-amounts strong{font-size:16px}
@@ -616,7 +616,7 @@ function entryForm(r,e={}){
 }
 function ticketText(c){return m.comboHorses(c.id).map(e=>e.horse_number).join(' - ');}
 const ticketMoney=value=>Number(value||0).toLocaleString('ja-JP')+'円';
-const ticketNumbers=(numbers,separator=',')=>numbers.map(n=>esc(String(n).padStart(2,'0'))).join(separator);
+const ticketNumbers=(numbers,separator=',')=>numbers.map(n=>esc(String(n).padStart(2,'0'))).join(separator===','?',<wbr>':separator);
 function ticketReceipts(r,combinations){
   const groups=groupPurchasedTickets(m,combinations),weekday=['日','月','火','水','木','金','土'][new Date(r.race_date+'T00:00:00Z').getUTCDay()];
   return groups.map((group,index)=>{

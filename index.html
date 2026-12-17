@@ -379,16 +379,33 @@ function groupPurchasedTickets(m,combinations){
     // The existing batch RPC uses one transaction timestamp for every expanded ticket.
     // Keep purchases with missing timestamps or normal single bets separate.
     const key=JSON.stringify(batch?['batch',ticket.race_id,ticket.ticket_type,format,ticket.purchased_at]:['ticket',ticket.id]);
-    if(!groups.has(key))groups.set(key,{key,type:ticket.ticket_type,format,formatLabel:purchaseLabels[format]||'',purchasedAt:ticket.purchased_at||'',combinations:[]});
+    if(!groups.has(key))groups.set(key,{key,raceId:ticket.race_id,type:ticket.ticket_type,format,formatLabel:purchaseLabels[format]||'',purchasedAt:ticket.purchased_at||'',combinations:[]});
     groups.get(key).combinations.push({...combination,numbers:m.comboHorses(combination.id).map(e=>e.horse_number)});
   }
-  return [...groups.values()].sort((a,b)=>a.purchasedAt.localeCompare(b.purchasedAt)||a.key.localeCompare(b.key)).map(group=>{
+  const summarize=group=>{
     group.combinations.sort((a,b)=>{for(let i=0;i<Math.max(a.numbers.length,b.numbers.length);i++){const difference=(a.numbers[i]||0)-(b.numbers[i]||0);if(difference)return difference;}return String(a.id).localeCompare(String(b.id));});
     const sum=key=>group.combinations.reduce((total,c)=>total+Number(c[key]||0),0),confirmed=group.combinations.filter(c=>c.finalized),amounts=new Set(group.combinations.map(c=>Number(c.amount))),sumConfirmed=key=>confirmed.reduce((total,c)=>total+Number(c[key]||0),0);
     const amount=sum('amount'),payout=sumConfirmed('payout'),refund=sumConfirmed('refund'),settled=confirmed.length===group.combinations.length;
     const wins=confirmed.filter(c=>c.payout>0).map(c=>{const unit=Number(c.payout)*100/Number(c.amount);return {numbers:c.numbers,payout:Number(c.payout),unit:Number.isSafeInteger(unit)&&c.amount>0?unit:null};});
     return {...group,amount,payout,refund,settled,uniformAmount:amounts.size===1?[...amounts][0]:null,wins,selection:purchaseSelection(group.type,group.format,group.combinations),outcome:settled?(refund===amount?'全額返還':payout>0?'的中':'不的中'):'未確定'};
-  });
+  };
+  const receipts=[];
+  for(const group of [...groups.values()].sort((a,b)=>a.purchasedAt.localeCompare(b.purchasedAt)||a.key.localeCompare(b.key))){
+    const receipt=summarize(group);let merged=false;
+    if(receipt.selection.kind==='axis'&&receipt.uniformAmount!==null){
+      for(let i=0;i<receipts.length;i++){
+        const target=receipts[i];
+        if(target.selection.kind!=='axis'||target.raceId!==receipt.raceId||target.type!==receipt.type||target.format!==receipt.format||target.uniformAmount!==receipt.uniformAmount||target.selection.lines[0].numbers.join(',')!==receipt.selection.lines[0].numbers.join(','))continue;
+        const keys=new Set(target.combinations.map(c=>numberKey(target.type,c.numbers)));
+        if(receipt.combinations.some(c=>keys.has(numberKey(receipt.type,c.numbers))))continue;
+        const combined=summarize({...target,key:target.key+'|'+receipt.key,combinations:[...target.combinations,...receipt.combinations]});
+        if(combined.selection.kind!=='axis')continue;
+        receipts[i]=combined;merged=true;break;
+      }
+    }
+    if(!merged)receipts.push(receipt);
+  }
+  return receipts;
 }
 
 // Pinned engine; images remain in the browser. Language data is downloaded on first use.

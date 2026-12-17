@@ -3,6 +3,8 @@ const SUPABASE_URL='https://vebsmhhhwfmqojagssoy.supabase.co';
 const SUPABASE_KEY='sb_publishable_26CaCs45wWoLS7knNu3RfQ_bvC3uhDV';
 const VENUES=['札幌','函館','福島','新潟','東京','中山','中京','京都','阪神','小倉'];
 const MAX_BYTES=2*1024*1024;
+// Request the desktop HTML layout used by the parser.
+const SOURCE_USER_AGENT='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
 class ImportError extends Error {constructor(message,status=422,code='SOURCE'){super(message);this.status=status;this.code=code;}}
 function normalizeRaceUrl(value){
   if(typeof value!=='string'||value.length>1500)throw new ImportError('出馬表のURLを入力してください',400,'URL');
@@ -114,7 +116,7 @@ function createRaceCardHandler({fetchImpl=fetch,now=()=>Date.now(),timeoutMs=200
       lastRequest.set(user.id,now());if(lastRequest.size>8)lastRequest.delete(lastRequest.keys().next().value);
       let url=spec.url,response;
       for(let count=0;count<3;count++){
-        response=await fetchImpl(url,{redirect:'manual',signal:controller.signal,headers:{'Accept':'text/html','User-Agent':'ZONO-KEIBA/1.0 (personal single-race import)'}});
+        response=await fetchImpl(url,{redirect:'manual',signal:controller.signal,headers:{'Accept':'text/html,application/xhtml+xml','Accept-Language':'ja,en;q=0.5','User-Agent':SOURCE_USER_AGENT}});
         if([301,302,303,307,308].includes(response.status)){
           const location=response.headers.get('location');if(!location)throw new ImportError('取得元の転送先を確認できませんでした',502,'UPSTREAM');
           const next=normalizeRaceUrl(new URL(location,url).href),oldUrl=new URL(url),newUrl=new URL(next.url);
@@ -122,7 +124,16 @@ function createRaceCardHandler({fetchImpl=fetch,now=()=>Date.now(),timeoutMs=200
           url=next.url;continue;
         }break;
       }
-      if(!response?.ok)throw new ImportError('取得元が出馬表を返しませんでした（HTTP '+(response?.status||'不明')+'）。URLとページの公開状態を確認してください',502,'UPSTREAM_HTTP_'+(response?.status||'UNKNOWN'));
+      if(!response?.ok){
+        let unavailable='';
+        if(response?.status===503&&/text\/html/i.test(response.headers.get('content-type')||'')){
+          try{unavailable=text(decodePage(await readLimited(response,MAX_BYTES),response.headers.get('content-type')||''));}catch{}
+        }
+        if(/メンテナンス|maintenance/i.test(unavailable))throw new ImportError('取得元がメンテナンス中です。サービス再開後にもう一度取得してください。アプリの登録済みデータは保持されています',503,'MAINTENANCE');
+        if(response?.status===403)throw new ImportError('取得元がアプリからのアクセスを拒否しました（HTTP 403）。ページがブラウザで開けても取得できない場合があります',502,'UPSTREAM_HTTP_403');
+        if(response?.status===404)throw new ImportError('出馬表のページが見つかりません（HTTP 404）。ページを開いてURLを確認してください',422,'UPSTREAM_HTTP_404');
+        throw new ImportError('取得元が出馬表を返しませんでした（HTTP '+(response?.status||'不明')+'）。URLとページの公開状態を確認してください',502,'UPSTREAM_HTTP_'+(response?.status||'UNKNOWN'));
+      }
       const contentType=response.headers.get('content-type')||'';if(!/text\/html|application\/xhtml\+xml/i.test(contentType))throw new ImportError('取得元が出馬表を返しませんでした',502,'UPSTREAM');
       const html=decodePage(await readLimited(response,MAX_BYTES),contentType),value=parseRaceCardHtml(html,spec);
       cache.set(spec.url,{value,expires:now()+15*60*1000});if(cache.size>32)cache.delete(cache.keys().next().value);

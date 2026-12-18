@@ -18,6 +18,7 @@ function normalizeRaceUrl(value){
     return {provider:'netkeiba',url:'https://race.netkeiba.com/race/shutuba.html?race_id='+id,raceId:id};
   }
   if(['www.jra.go.jp','jra.go.jp','www.jra.jp','jra.jp'].includes(u.hostname)){
+    if(/^\/keiba\/g1\/[a-z0-9_-]+\/syutsuba\.html$/.test(u.pathname))return {provider:'jra',url:u.origin+u.pathname};
     if(/^\/JRADB\/access[DS]\.html$/.test(u.pathname)){
       const cname=u.searchParams.get('CNAME');if(!/^[a-zA-Z0-9]{16,80}\/[a-zA-Z0-9]{2}$/.test(cname||''))throw new ImportError('JRAの出馬表URLを確認してください',400,'URL');
       return {provider:'jra',url:u.origin+u.pathname+'?CNAME='+cname};
@@ -29,10 +30,19 @@ function normalizeRaceUrl(value){
 function decodeEntity(s){return String(s).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(all,x)=>{if(x[0]==='#'){const n=x[1]?.toLowerCase()==='x'?parseInt(x.slice(2),16):Number(x.slice(1));return n>0&&n<=0x10ffff?String.fromCodePoint(n):'';}return {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '}[x.toLowerCase()]??all;});}
 function text(html){return decodeEntity(String(html).replace(/<!--[\s\S]*?-->/g,'').replace(/<[^>]*>/g,' ')).normalize('NFKC').replace(/\s+/g,' ').trim();}
 function attr(raw,name){const re=new RegExp('(?:^|\\s)'+name+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))','i'),m=String(raw).match(re);return m?decodeEntity(m[1]??m[2]??m[3]):'';}
+function classHtml(input,name){
+  const html=String(input||'');
+  for(const match of html.matchAll(/<([a-z][\w:-]*)\b([^>]*)>/gi)){
+    if(!attr(match[2],'class').split(/\s+/).includes(name))continue;
+    const start=match.index+match[0].length,tags=new RegExp('<(/?)'+match[1]+'\\b[^>]*>','gi');tags.lastIndex=start;let depth=1,next;
+    while((next=tags.exec(html))){if(next[1])depth--;else if(!/\/\s*>$/.test(next[0]))depth++;if(depth===0)return html.slice(start,next.index);}
+  }
+  return null;
+}
 function cells(row){return [...row.matchAll(/<(td|th)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi)].map(m=>({tag:m[1].toLowerCase(),attrs:m[2],html:m[3],classes:attr(m[2],'class').split(/\s+/)}));}
 function has(c,pattern){return c?.classes.some(k=>pattern.test(k));}
 function gate(cell){const alt=attr(cell?.html.match(/<img\b([^>]*)>/i)?.[1]||'','alt'),s=text(cell?.html||'');return Number(s.match(/^[1-8]$/)?.[0]||alt.match(/枠\s*([1-8])/)?.[1]||0)||null;}
-function sexAge(s){const m=text(s).match(/^(牡|牝|セ|セン|せん|騙|騸)\s*(\d{1,2})$/);return m?{sex:['牡','牝'].includes(m[1])?m[1]:'セ',age:Number(m[2])}:{sex:null,age:null};}
+function sexAge(s){const m=text(s).match(/^(牡|牝|セ|セン|せん|騙|騸)\s*(\d{1,2})(?:\s*\/.*)?$/);return m?{sex:['牡','牝'].includes(m[1])?m[1]:'セ',age:Number(m[2])}:{sex:null,age:null};}
 function linkText(html){const m=String(html).match(/<a\b[^>]*>([\s\S]*?)<\/a>/i);return text(m?m[1]:html).replace(/\s/g,'');}
 function expectedGate(n,total){if(total<=8)return n;const base=Math.floor(total/8),extra=total%8;let end=0;for(let g=1;g<=8;g++){end+=base+(g>8-extra?1:0);if(n<=end)return g;}return null;}
 function sourceInfo(html,spec){
@@ -63,10 +73,11 @@ function parseRaceCardHtml(input,spec){
       number=cs.find(c=>has(c,/^num$/));frame=cs.find(c=>has(c,/^waku$/));horse=cs.find(c=>has(c,/^horse$/));rider=cs.find(c=>has(c,/^jockey$/));age=cs.find(c=>has(c,/^age$/));
     }
     if(!number||!horse)continue;
-    const n=Number(text(number.html)),name=linkText(horse.html),jockey=linkText(rider?.html||'').replace(/^[▲△☆◇★]+/,'');
+    const horseHtml=spec.provider==='jra'?(classHtml(horse.html,'name')??horse.html):horse.html,riderHtml=spec.provider==='jra'?(classHtml(rider?.html,'jockey')??rider?.html):rider?.html;
+    const n=Number(text(number.html)),name=linkText(horseHtml),jockey=linkText(riderHtml||'').replace(/^[▲△☆◇★]+/,'');
     if(!Number.isInteger(n)||n<1||n>18||!name||name.length>40||/[<>]/.test(name)||!/[\p{L}]/u.test(name))throw new ImportError('馬番・馬名を確認できませんでした。枠順が未発表か、ページ形式が変わった可能性があります');
     if(jockey.length>40||jockey&&(!/[\p{L}]/u.test(jockey)||/^\d/.test(jockey)||/[<>]/.test(jockey)))throw new ImportError('騎手の列を確認できませんでした');
-    const info=sexAge(age?.html||'');if(info.age!==null&&(info.age<0||info.age>40))throw new ImportError('年齢を確認できませんでした');
+    const info=sexAge(age?.html||(spec.provider==='jra'?classHtml(rider?.html,'age'):'')||'');if(info.age!==null&&(info.age<0||info.age>40))throw new ImportError('年齢を確認できませんでした');
     rows.push({horse_number:n,gate_number:gate(frame),name,jockey:jockey||null,sex:info.sex,age:info.age});
   }
   rows.sort((a,b)=>a.horse_number-b.horse_number);

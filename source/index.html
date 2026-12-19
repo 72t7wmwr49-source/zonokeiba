@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="application-version" content="6.8.0">
+  <title>ZONO KEIBA — 自分だけの競馬の記録。</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header><a class="brand" href="#home">ZONO KEIBA<small>YOUR RACING ARCHIVE</small></a><div id="tools"></div></header>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <main id="app" tabindex="-1"><p>記録を読み込み中…</p></main>
+  <nav id="nav" aria-label="メインナビゲーション" hidden></nav>
+  <dialog id="confirm-dialog"><form method="dialog"><h2>記録の取消</h2><p id="confirm-message"></p><div class="actions"><button value="cancel">戻る</button><button class="danger" value="ok">取り消す</button></div></form></dialog>
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

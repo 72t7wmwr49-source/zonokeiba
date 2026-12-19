@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import api from '../api/race-card.js';
+import {database,rpc} from './database.mjs';
+import {OWNER} from './schema.mjs';
+const all=JSON.parse(await readFile(new URL('../data/registered-races-2026.json',import.meta.url),'utf8')),race=all.find(r=>r.key==='keisei');
+// Relevant cells reconstructed from the live official result and verified public market table.
+const html='<title>2026年 京成杯 JRA</title><table><caption>2026年1月18日 1回中山7日 <img alt="11レース"><span class="race_name">京成杯<img src="icon_grade_g3.png"></span>天候 晴 芝 良 コース：2,000メートル（芝・右）</caption><tbody>'+race.rows.map(r=>`<tr><td class="place">${r.finish_position}</td><td class="waku"><img alt="枠${r.gate_number}白"></td><td class="num">${r.horse_number}</td><td class="horse">${r.name}</td><td class="age">${r.sex}${r.age}</td><td class="jockey">${r.jockey}</td><td class="pop">${r.popularity}</td></tr>`).join('')+'</tbody></table>';
+const annual='<table><tbody><tr><td class="date">1月18日日曜</td><td class="race">GⅢ 京成杯</td><td class="place">中山</td><td class="course">芝2,000メートル</td><td class="result"><a href="/datafile/seiseki/replay/2026/005.html">結果</a></td></tr></tbody></table>';
+export async function gradedTests(){
+ let count=0;const ok=async(name,fn)=>{await fn();count++;console.log('PASS',name);};
+ await ok('重賞の公式結果URLを許可し、別年度形式や外部URLは拒否',()=>{assert.equal(api.normalizeRaceUrl(race.result_url).provider,'jra');for(const u of ['https://www.jra.go.jp/datafile/seiseki/replay/2026/private.html','https://evil.example/datafile/seiseki/replay/2026/005.html'])assert.throws(()=>api.normalizeRaceUrl(u));});
+ await ok('公式の開催回・開催日から検証済みレースID202606010711を特定',()=>{const p=api.parseRaceCardHtml(html,api.normalizeRaceUrl(race.result_url));assert.equal(p.source.netkeiba_race_id,'202606010711');assert.equal(p.source.grade,'GⅢ');assert.equal(p.rows.length,15);assert.equal(p.source.distance,2000);});
+ let forecast=false;const calls=[];const fetchImpl=async(url,options)=>{calls.push({url,options});if(url.includes('/auth/v1/user'))return new Response(JSON.stringify({id:OWNER}));if(url.includes('/rest/v1/app_owner'))return new Response(JSON.stringify([{user_id:OWNER}]));if(url.includes('api_get_jra_odds'))return new Response('zonoKeibaOdds('+JSON.stringify(forecast?{status:'yoso',data:{}}:{status:'result',data:{odds:{'1':Object.fromEntries(race.rows.map(r=>[String(r.horse_number).padStart(2,'0'),[String(r.odds),'0',String(r.popularity)]]))}}})+')');return new Response(url.endsWith('jyusyo.html')?annual:html,{headers:{'Content-Type':'text/html'}});};
+ async function get(){const h=api.createRaceCardHandler({fetchImpl});const res={setHeader(){},end(v){this.data=JSON.parse(v);}};await h({method:'POST',headers:{authorization:'Bearer local.graded.refresh.token','content-type':'application/json'},body:{mode:'refresh',race:{race_date:race.race_date,venue:race.venue,race_number:race.race_number}}},res);assert.equal(res.statusCode,200);return res.data;}
+ let data;
+ await ok('京成杯を重賞一覧から解決し、公式着順・人気と最終オッズを全15頭取得',async()=>{data=await get();assert.equal(data.source.result_complete,true);for(const row of data.rows){const expected=race.rows.find(r=>r.horse_number===row.horse_number);assert.equal(row.finish_position,expected.finish_position);assert.equal(row.odds,expected.odds);assert.equal(row.popularity,expected.popularity);}const request=calls.find(c=>c.url.includes('api_get_jra_odds'));assert.equal(new URL(request.url).searchParams.get('race_id'),'202606010711');assert.equal(request.options.headers.Authorization,undefined);});
+ const db=await database();await db.exec('reset role');await db.exec(await readFile(new URL('../migration.sql',import.meta.url),'utf8'));await db.exec('set role authenticated');
+ await ok('重賞URLの保存RPCが京成杯のレース・全頭・実オッズ・結果を保存',async()=>{const out=(await rpc(db,'save_keiba_url_v8',{p_request:randomUUID(),p_source:JSON.stringify(data.source),p_entries:JSON.stringify(data.rows),p_race:null,p_results:true})).rows[0].value;assert.ok(out.race_id);assert.equal((await db.query('select count(*) n from race_entries where odds is not null and finish_position is not null')).rows[0].n,15);});
+ await ok('補完先が予想オッズなら保存せず、公式人気と登録済み実オッズを保持',async()=>{forecast=true;const missing=await get();assert.ok(missing.rows.every(r=>r.odds===null&&r.popularity>0));const r=(await db.query('select id from races')).rows[0].id;await rpc(db,'save_keiba_url_v8',{p_request:randomUUID(),p_source:JSON.stringify(missing.source),p_entries:JSON.stringify(missing.rows),p_race:r,p_results:true});assert.ok((await db.query('select odds from race_entries')).rows.every(e=>e.odds>0));});
+ await db.close();console.log('GRADED REFRESH:',count,'checks passed');return count;
+}
+if(process.argv[1]?.replaceAll('\\','/').endsWith('/tests/graded-refresh-v68.mjs'))await gradedTests();

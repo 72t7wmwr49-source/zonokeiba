@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "regions": [
+    "hnd1"
+  ],
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": ".",
@@ -44,9 +47,9 @@
   "functions": {
     "api/race-card.js": {
       "maxDuration": 30
+    },
+    "api/g1-feed.js": {
+      "maxDuration": 30
     }
-  },
-  "regions": [
-    "hnd1"
-  ]
+  }
 }

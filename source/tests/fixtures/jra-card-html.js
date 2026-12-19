@@ -1,0 +1,7 @@
+// Minimal table with the columns observed on the three live JRA race-card pages.
+// Full responses used for the live checks remain outside the release in work/jra-live-v64.
+const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function jraCardHtml(card){
+  const s=card.source,[year,month,day]=s.race_date.split('-');
+  return `<html><head><title>${escape(s.title)}</title><meta charset="utf-8"></head><body><table><caption>${year}年${Number(month)}月${Number(day)}日 ${s.venue} <img alt="${s.race_number}レース"></caption><thead><tr><th>枠</th><th>馬番</th><th>馬名・血統</th><th>性齢・騎手</th><th>前走</th></tr></thead><tbody>${card.rows.map(r=>`<tr><td class="waku"><img alt="枠${r.gate_number}白"></td><td class="num">${r.horse_number}</td><td class="horse"><div class="name_line"><div class="name">${escape(r.name)}</div><div class="odds"><span class="num">42.6</span><span class="pop_rank">11番人気</span></div></div><div class="result_line"><div class="cell weight">512kg</div></div><p class="owner">馬主名を取り込まない</p><p class="trainer">調教師名を取り込まない</p><ul class="family_line"><li>父：過去情報</li></ul></td><td class="jockey"><p class="cloth"><img alt="勝負服"></p><p class="age">${r.sex==='セ'?'せん':r.sex}${r.age}/鹿</p><p class="weight">58.0<span>kg</span></p><p class="jockey">${escape(r.jockey)}</p><div class="rating"><span class="num">111</span><span class="cat">I</span></div></td><td class="history">2025年1月1日 中山 <p class="jockey">過去の騎手</p></td></tr>`).join('')}</tbody></table></body></html>`;
+}

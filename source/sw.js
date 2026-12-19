@@ -1,5 +1,5 @@
 // Cache only the public shell; never records, auth or APIs.
-const CACHE='zono-shell-v68-20261220';
+const CACHE='zono-shell-v681-20261220';
 const SHELL=['./','./index.html','./manifest.json','./icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const allowed=new Set(SHELL.map(path=>new URL(path,self.registration.scope).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{

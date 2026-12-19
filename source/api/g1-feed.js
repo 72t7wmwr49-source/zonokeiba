@@ -1,5 +1,5 @@
 // Public JRA data only. This endpoint never connects to the user's database.
-const {parseRaceCardHtml,normalizeRaceUrl,decodePage,supplementJraMarket}=require('./race-card.js');
+const {parseRaceCardHtml,normalizeRaceUrl,decodePage,supplementJraMarket,resolveJraCardUrl}=require('./race-card.js');
 const ORIGIN='https://www.jra.go.jp';
 const HEADERS={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36','Accept':'text/html,application/xhtml+xml','Accept-Language':'ja,en;q=0.5'};
 const VENUES=['札幌','函館','福島','新潟','東京','中山','中京','京都','阪神','小倉'];
@@ -29,10 +29,9 @@ function parseCalendar(html,year){
 function parseRace(html,url,schedule,isResult=false){
   const parsed=parseRaceCardHtml(html,normalizeRaceUrl(url)),caption=html.match(/<caption\b[^>]*>([^]*?)<\/caption>/i)?.[1]||'',info=plain(caption);
   if(parsed.source.race_date!==schedule.race_date||parsed.source.venue!==schedule.venue)throw Error('開催一覧と出馬表の日付・会場が一致しません');
-  const course=info.match(/コース\s*[:：]\s*([\d,]+)\s*メートル\s*\((芝|ダート)/);
-  if(!course||Number(course[1].replaceAll(',',''))!==schedule.distance||course[2]!==schedule.surface)throw Error('コースが開催一覧と一致しません');
+  if(parsed.source.distance!==schedule.distance||parsed.source.surface!==schedule.surface)throw Error('コースが開催一覧と一致しません');
   if(parsed.rows.some(r=>!r.gate_number))throw Error('枠順が未発表です');
-  const name=plain(part(caption,'race_name'));if(!name||name.length>120)throw Error('レース名が不明です');
+  const name=parsed.source.name;if(!name||name.length>120)throw Error('レース名が不明です');
   const places=new Map();
   if(isResult)for(const m of html.matchAll(/<tr\b[^>]*>([^]*?)<\/tr>/gi)){
     const n=Number(plain(cell(m[1],'num'))),v=plain(cell(m[1],'place'));if(!n||!v)continue;
@@ -43,10 +42,11 @@ function parseRace(html,url,schedule,isResult=false){
   if(isResult&&(places.size!==rows.length||rows.some(r=>!r.status)||rows.filter(r=>r.finish_position<=3&&r.finish_position!==null).length<3))throw Error('結果が未確定です');
   // Equal ranks are allowed; subsequent ranks must skip the tied positions.
   if(isResult){const ranks=rows.filter(r=>r.status==='finished').map(r=>r.finish_position).sort((a,b)=>a-b);for(let i=0;i<ranks.length;){if(ranks[i]!==i+1)throw Error('着順が連続していません');const v=ranks[i];while(ranks[i]===v)i++;}}
-  return {...schedule,name,race_number:parsed.source.race_number,netkeiba_race_id:parsed.source.netkeiba_race_id,grade:'GⅠ',weather:info.match(/天候\s*[:：]?\s*(晴|曇|小雨|雨|小雪|雪)/)?.[1]||null,track_condition:info.match(/(?:芝|ダート)\s*[:：]?\s*(良|稍重|重|不良)/)?.[1]||null,result_complete:isResult,rows};
+  return {...schedule,name,race_number:parsed.source.race_number,netkeiba_race_id:parsed.source.netkeiba_race_id,grade:'GⅠ',weather:parsed.source.weather,track_condition:parsed.source.track_condition,result_complete:isResult,rows};
 }
 async function getHtml(url,fetcher,signal){
-  const u=new URL(url);if(u.origin!==ORIGIN||!/^\/(?:keiba\/g1\/|datafile\/seiseki\/)/.test(u.pathname)||u.search)throw Error('Invalid source');
+  const u=new URL(url);if(u.origin!==ORIGIN)throw Error('Invalid source');
+  if(/^\/JRADB\/accessD\.html$/.test(u.pathname)){normalizeRaceUrl(url);}else if(!/^\/(?:keiba\/g1\/|datafile\/seiseki\/)/.test(u.pathname)||u.search)throw Error('Invalid source');
   const response=await fetcher(url,{headers:HEADERS,redirect:'error',signal});if(!response.ok)throw Error('JRA HTTP '+response.status);
   if(!response.headers.get('content-type')?.includes('text/html'))throw Error('JRAからHTMLが返りません');
   const reader=response.body.getReader(),parts=[];let size=0;
@@ -63,8 +63,8 @@ async function collectG1({fetcher=fetch,now=new Date()}={}){
   for(let start=0;start<targets.length;start+=2){await Promise.all(targets.slice(start,start+2).map(async race=>{
     let result,card;
     if(race.result_url&&race.race_date<=today){try{result=parseRace(await getHtml(race.result_url,fetcher,signal),race.result_url,race,true);}catch{warnings.push(race.name+'：結果の公開・形式を確認できません。次回再試行します');}}
-    try{card=parseRace(await getHtml(race.card_url,fetcher,signal),race.card_url,race);}catch{if(!result)warnings.push(race.name+'：出馬表の公開待ち、または取得できません。次回再試行します');}
-    if(result){if(card)for(const row of result.rows){const c=card.rows.find(c=>c.horse_number===row.horse_number&&plain(c.name)===plain(row.name));if(c)row.odds=row.odds??c.odds;}
+    try{const spec=await resolveJraCardUrl(normalizeRaceUrl(race.card_url),fetcher,signal);card=parseRace(await getHtml(spec.url,fetcher,signal),spec.url,race);card.card_source_url=spec.url;}catch{if(!result)warnings.push(race.name+'：出馬表の公開待ち、または取得できません。次回再試行します');}
+    if(result){if(card)result.card_source_url=card.card_source_url;if(card)for(const row of result.rows){const c=card.rows.find(c=>c.horse_number===row.horse_number&&plain(c.name)===plain(row.name));if(c)row.odds=row.odds??c.odds;}
       if(result.rows.some(r=>r.odds===null)){const market={source:{...result,url:race.result_url,provider:'jra'},rows:result.rows,warnings:[]};await supplementJraMarket(market,normalizeRaceUrl(race.result_url),fetcher,signal,{skipCard:true});result.rows=market.rows;warnings.push(...market.warnings.map(w=>race.name+'：'+w));}
       races.push(result);
     }else if(card)races.push(card);

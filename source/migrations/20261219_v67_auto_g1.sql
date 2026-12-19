@@ -49,6 +49,7 @@ begin
   or (p_data->>'track_condition' is not null and p_data->>'track_condition' not in ('良','稍重','重','不良'))
   or p_data->>'grade' is distinct from 'GⅠ' or v_complete is null
   or p_data->>'card_url' is distinct from 'https://www.jra.go.jp/keiba/g1/'||v_key||'/syutsuba.html'
+  or (p_data->>'card_source_url' is not null and p_data->>'card_source_url' is distinct from p_data->>'card_url' and p_data->>'card_source_url' !~ '^https://www\.jra\.go\.jp/JRADB/accessD\.html\?CNAME=[a-zA-Z0-9]{16,80}/[a-zA-Z0-9]{2}$')
   or jsonb_typeof(p_data->'rows') is distinct from 'array' then raise exception 'GⅠのレース情報を確認できません'; end if;
  v_result:=p_data->>'result_url';
  if v_complete and (v_date>(now() at time zone 'Asia/Tokyo')::date or v_result is null or v_result !~ ('^https://www\.jra\.go\.jp/datafile/seiseki/g1/[a-z0-9_-]+/result/[a-z0-9_-]+'||extract(year from v_date)::integer::text||'\.html$')) then raise exception '公式結果のURL・日付が不正です'; end if;
@@ -115,7 +116,7 @@ begin
   weather=case when nullif(weather,'') is null or weather=v_snapshot->>'weather' then coalesce(p_data->>'weather',weather) else weather end,
   track_condition=case when nullif(track_condition,'') is null or track_condition=v_snapshot->>'track_condition' then coalesce(p_data->>'track_condition',track_condition) else track_condition end,
   surface=coalesce(surface,p_data->>'surface'),distance=coalesce(distance,(p_data->>'distance')::integer),grade=coalesce(grade,'GⅠ'),
-  finalized=case when v_complete then true else finalized end,official_source_url=case when v_complete then v_result else p_data->>'card_url' end,
+  finalized=case when v_complete then true else finalized end,official_source_url=case when v_complete then v_result else coalesce(p_data->>'card_source_url',p_data->>'card_url') end,
   official_synced_at=now(),official_results_at=case when v_complete then now() else official_results_at end
  where id=v_race.id;
  insert into keiba_sync.races(race_id,source_key,snapshot) values(v_race.id,v_key,p_data) on conflict(race_id) do update set snapshot=excluded.snapshot,updated_at=now();

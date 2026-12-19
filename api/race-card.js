@@ -18,7 +18,7 @@ function normalizeRaceUrl(value){
     return {provider:'netkeiba',url:'https://race.netkeiba.com/race/shutuba.html?race_id='+id,raceId:id};
   }
   if(['www.jra.go.jp','jra.go.jp','www.jra.jp','jra.jp'].includes(u.hostname)){
-    if(/^\/keiba\/g1\/[a-z0-9_-]+\/syutsuba\.html$/.test(u.pathname))return {provider:'jra',url:u.origin+u.pathname};
+    if(/^\/keiba\/g1\/[a-z0-9_-]+(?:\/syutsuba)?\.html$/.test(u.pathname))return {provider:'jra',url:u.origin+u.pathname};
     if(/^\/JRADB\/access[DS]\.html$/.test(u.pathname)){
       const cname=u.searchParams.get('CNAME');if(!/^[a-zA-Z0-9]{16,80}\/[a-zA-Z0-9]{2}$/.test(cname||''))throw new ImportError('JRAの出馬表URLを確認してください',400,'URL');
       return {provider:'jra',url:u.origin+u.pathname+'?CNAME='+cname};
@@ -59,8 +59,30 @@ function marketInfo(cs,horse,provider){
 }
 function linkText(html){const m=String(html).match(/<a\b[^>]*>([\s\S]*?)<\/a>/i);return text(m?m[1]:html).replace(/\s/g,'');}
 function expectedGate(n,total){if(total<=8)return n;const base=Math.floor(total/8),extra=total%8;let end=0;for(let g=1;g<=8;g++){end+=base+(g>8-extra?1:0);if(n<=end)return g;}return null;}
+function jraMetadataHeader(html,spec){
+  const caption=html.match(/<caption\b[^>]*>([\s\S]*?)<\/caption>/i)?.[1]||'';
+  if(spec.provider!=='jra'||/20\d{2}年/.test(text(caption)))return caption;
+  if(/\/JRADB\/access[DS]\.html$/.test(new URL(spec.url).pathname))return (classHtml(html,'date_line')||'')+(classHtml(html,'race_title')||'');
+  return caption;
+}
+function jraCardLink(html,pageUrl){
+  const origin=new URL(pageUrl).origin;
+  for(const a of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)){
+    if(!/出馬表/.test(text(a[2])))continue;
+    try{const u=new URL(attr(a[1],'href'),pageUrl);if(u.origin!==origin||u.hash||!(/^\/JRADB\/accessD\.html$/.test(u.pathname)||/^\/keiba\/g1\/[a-z0-9_-]+\/syutsuba\.html$/.test(u.pathname)))continue;return normalizeRaceUrl(u.href);}catch{}
+  }
+  return null;
+}
+async function resolveJraCardUrl(spec,fetchImpl,signal){
+  const u=new URL(spec.url),home=/^\/keiba\/g1\/[a-z0-9_-]+\.html$/.test(u.pathname),fixed=/^\/keiba\/g1\/[a-z0-9_-]+\/syutsuba\.html$/.test(u.pathname);
+  if(spec.provider!=='jra'||!home&&!fixed)return spec;
+  const page=u.origin+(home?u.pathname:u.pathname.replace('/syutsuba.html','.html'));
+  try{const link=jraCardLink(await publicHtml(page,fetchImpl,signal),page);if(link)return link;}catch(e){if(home)throw e;}
+  if(home)throw new ImportError('公式レースページに出馬表がまだ掲載されていません',422,'UNPUBLISHED');
+  return spec;
+}
 function sourceInfo(html,spec){
-  const title=text(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||''),caption=html.match(/<caption\b[^>]*>([\s\S]*?)<\/caption>/i)?.[1]||'';
+  const title=text(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||''),caption=jraMetadataHeader(html,spec);
   const info=text(spec.provider==='jra'?caption:title),date=info.match(/(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日/),afterDate=date?info.slice(date.index+date[0].length):'',venue=afterDate.match(new RegExp('('+VENUES.join('|')+')'))?.[1];
   let raceNumber=Number(info.match(/(?:^|\s)(\d{1,2})\s*R(?:\s|$)/i)?.[1]||0);
   if(spec.provider==='netkeiba'){
@@ -81,6 +103,8 @@ function sourceInfo(html,spec){
   const gradeHtml=spec.provider==='jra'?caption:classHtml(html,'RaceName')||'',grade=gradeHtml.match(/icon_grade_g([123])\.png|Icon_GradeType([123])\b/i)||title.match(/\(G([123])\)/i),g=grade?.[1]||grade?.[2];
   const meeting=afterDate.match(new RegExp('(\\d{1,2})回'+venue+'(\\d{1,2})日'));
   const netkeiba_race_id=meeting?date[1]+String(VENUES.indexOf(venue)+1).padStart(2,'0')+meeting[1].padStart(2,'0')+meeting[2].padStart(2,'0')+String(raceNumber).padStart(2,'0'):spec.raceId||null;
+  const cname=new URL(spec.url).searchParams.get('CNAME')?.match(/^pw01[ds]de\d{2}(\d{2})(20\d{2})(\d{2})(\d{2})(\d{2})(20\d{6})\/[a-zA-Z0-9]{2}$/);
+  if(cname&&(netkeiba_race_id!==cname[2]+cname[1]+cname[3]+cname[4]+cname[5]||raceDate.replaceAll('-','')!==cname[6]))throw new ImportError('出馬表URLと日付・会場・レース番号が一致しません');
   return {provider:spec.provider,url:spec.url,title:title.slice(0,240),race_date:raceDate,venue,race_number:raceNumber,name:name?.slice(0,120)||null,surface,distance,weather:weather||null,track_condition:condition,grade:g?['GⅠ','GⅡ','GⅢ'][Number(g)-1]:null,netkeiba_race_id};
 }
 function parseRaceCardHtml(input,spec){
@@ -238,6 +262,7 @@ function createRaceCardHandler({fetchImpl=fetch,now=()=>Date.now(),timeoutMs=200
       }
       if(lastRequest.has(user.id)&&now()-lastRequest.get(user.id)<5000)throw new ImportError('続けて取得せず、5秒ほど待ってからお試しください',429,'RATE');
       lastRequest.set(user.id,now());if(lastRequest.size>8)lastRequest.delete(lastRequest.keys().next().value);
+      spec=await resolveJraCardUrl(spec,fetchImpl,controller.signal);
       let url=spec.url,response;
       for(let count=0;count<3;count++){
         response=await fetchImpl(url,{redirect:'manual',signal:controller.signal,headers:{'Accept':'text/html,application/xhtml+xml','Accept-Language':'ja,en;q=0.5','User-Agent':SOURCE_USER_AGENT}});
@@ -280,3 +305,6 @@ module.exports.decodePage=decodePage;
 module.exports.supplementNetkeibaMarket=supplementNetkeibaMarket;
 module.exports.supplementJraMarket=supplementJraMarket;
 module.exports.jraResultRows=jraResultRows;
+
+module.exports.resolveJraCardUrl=resolveJraCardUrl;
+module.exports.jraCardLink=jraCardLink;

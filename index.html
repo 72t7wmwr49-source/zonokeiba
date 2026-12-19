@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0D1117">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="application-version" content="6.8.1">
-  <title>ZONO KEIBA — 自分だけの競馬の記録。</title>
+  <meta name="application-version" content="6.9.0">
+  <title>ZONO KEIBA — 収支と記録</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAD8ElEQVR4nO3aMWobQRiG4VzAll0FBKqSa/gGLtz5EAKXbkUu4cb3EOR0CrsQSEISW/LOzsw3T/H0Zv4X+d/d+XR1+/kEKT7V/gNgSYImiqCJImiiCJoogiaKoIkiaKIImiiCJoqgiSJoogiaKIImiqCJImiiCJoogiaKoIkiaKIImiiCJoqgiSJoogiaKIImiqCJImiiCJoogiaKoIkiaKIImiiCJoqgiSJoogiaKIImiqCJImiiCJoogiaKoIkiaKIImihZQW93p+v7u9Nm/3DaPD/ylv3DfF7TuVWfnaB/Nw3n5ng43Xz/xrmOh/n8as9Q0JOvX06bl339KAJM5zidZ/WZjhy0mAtE3cBchwx6XjMaiCBNz+tHv0Fvd3bmUo6Hbh8Uuw16ejqvPvhg89uPBuY8TNDWjbJ6XTv6Dfr5sfrQk03nW3vGYwXtF7ps0H6h12WHLssOvTZvOcrxlqMOa0cZva4b3Qd95Uvh8jH7UliZuxzLxfz65C5HK9y2E3NU0LP0+9CvT2IeKuhU01ol5ncRdOvEfBZBt0zMZxN0q8R8EUG3SMwXE3RrxPwhgm6JmD9M0K0Q8yIE3QIxL0bQtYl5UYKuScyLE3QtYi5C0DWIuRhBr03MRQl6TWIuTtBrEfMqBL0GMa9G0KWJeVWCLknMqxN0KWKuQtAliLkaQS9NzFUJeklirk7QSxFzEwS9BDE3Q9AfJeamCPojxNwcQV9KzE0S9CXE3CxBn0vMTRP0OcTcPEG/l5i7IOj3EHM3BP0WMXdF0P8j5u4I+l/E3CVB/42YuyXoP4m5a4L+lZi7J+ifxBxB0LdiTiJoMUcZO2gxxxk3aDFHGjNoMccaL2gxRxsraDHHGydoMQ9hjKDFPIz8oMU8lOygxTyc3KDFPKTMoMU8rLygxTy0rKDFPLycoAvHvHl+zLN/OF3f352utrv68xP0OjEP4XiY464+R0GLeUmbl333a1X3QU9DqB1CkjnqBuY6ZNDTv8naASTqef3oN+jtbt79ag8/0vHQ7YNit0FPT+fVBx9sfvvRwJyHCdq6UVava0e/QT8/Vh96sul8a894rKD9QpcN2i/0uuzQZdmh1+YtRznectRh7Sij13Wj+6CvfClcPmZfCiub7nKIermY3eVow7x+2Kkv47Zdo7a7+el8Gk71u8Y9cB8a2iZoogiaKIImiqCJImiiCJoogiaKoIkiaKIImiiCJoqgiSJoogiaKIImiqCJImiiCJoogiaKoIkiaKIImiiCJoqgiSJoogiaKIImiqCJImiiCJoogiaKoIkiaKIImiiCJoqgiSJoogiaKIImiqCJImiiCJoogiaKoInyAwJSUHm7YwBZAAAAAElFTkSuQmCC">
@@ -45,6 +45,10 @@ header{padding-top:calc(16px + env(safe-area-inset-top,0px));padding-left:max(20
 @media(max-width:680px){header{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}}
 
 .sync-note{font-size:12px;color:var(--sub);margin:12px 2px}.sync-note strong{color:var(--accent)}
+
+/* Compact ranking summaries and responsive details. */
+.ranking-summaries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.ranking-summary{min-width:0;margin:0;padding:14px}.ranking-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.ranking-card-title h2{margin:0;font-size:16px}.ranking-card-title small{font-size:10px;white-space:nowrap}.ranking-summary ol{list-style:none;margin:0;padding:0}.ranking-top-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.ranking-top-row:last-child{border-bottom:0}.ranking-position{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;background:var(--bg);color:var(--sub);font-size:12px;font-weight:750}.ranking-top-row:first-child .ranking-position{color:var(--accent);background:#10b98118}.ranking-name{min-width:0;overflow-wrap:anywhere}.ranking-name .link{display:block;min-height:0;padding:0;line-height:1.45}.ranking-name>strong{font-size:14px}.ranking-name>small{display:block;font-size:10px;line-height:1.55;margin-top:3px}.ranking-value{font-size:18px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}.ranking-value small{font-size:10px;margin-left:2px;font-weight:400}.ranking-summary .empty{padding:16px 4px;font-size:12px}.ranking-filters{margin-bottom:12px}.ranking-pending{font-size:11px;color:var(--sub);line-height:1.6;margin:6px 0 0}.ranking-help{font-size:12px;margin:0 0 14px;padding-top:0}.ranking-help p{margin:6px 0}.ranking-help summary{padding:8px 0}.ranking-details>h2{margin-bottom:6px}.ranking-details>h2 small{font-size:12px}.ranking-detail-row{padding:12px 0;border-bottom:1px solid var(--line)}.ranking-detail-row:last-child{border:0;padding-bottom:0}.ranking-row-name{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}.ranking-row-name .link{min-height:0;padding:0}.ranking-detail-value{font-size:18px;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}.ranking-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0 0}.ranking-stats>div{min-width:0}.ranking-stats dt{font-size:10px;color:var(--sub);line-height:1.5}.ranking-stats dd{margin:2px 0 0;font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.ranking-summaries{grid-template-columns:1fr;gap:10px}.ranking-summary{padding:12px 14px}.ranking-top-row{padding:8px 0}.ranking-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}.ranking-name>small{font-size:11px}.ranking-detail-value{font-size:17px}}
 
 </style>
 </head>
@@ -193,6 +197,55 @@ function rankings(m,kind,period='',minimum=1,metric='count') {
   }
   const rate=metric==='rate';
   return rows.filter(r=>(rate?(kind==='ticket'?r.settled:r.denominator):r.count)>=minimum).sort((a,b)=>rate?(b.numerator/b.denominator-a.numerator/a.denominator)||(b.count-a.count)||a.name.localeCompare(b.name,'ja'):b.count-a.count||a.name.localeCompare(b.name,'ja'));
+}
+
+// Rankings count each purchased runner once per race, across all ticket combinations.
+function recordRankings(m,kind,period='',minimum=1,metric=kind==='month'||kind==='venue'?'net':'top3') {
+  minimum=Math.max(1,Number(minimum)||1);
+  const financial=kind==='month'||kind==='venue',states=new Map(),state=r=>{if(!states.has(r.id))states.set(r.id,m.sums(r));return states.get(r.id);};
+  const groups=new Map();
+  if(financial){
+    for(const race of m.races){
+      if(!race.race_date.startsWith(period))continue;
+      const s=state(race);if(!s.count)continue;
+      const key=kind==='month'?race.race_date.slice(0,7):race.venue,name=kind==='month'?key.slice(0,4)+'年'+Number(key.slice(5))+'月':key;
+      const row=groups.get(key)||{key,name,count:0,settled:0,pending:0,amount:0,payout:0,refund:0,net:0,hits:0,eligible:0};
+      row.count++;
+      if(s.done){row.settled++;for(const k of ['amount','payout','refund','net'])row[k]+=s[k];if(s.eligible){row.eligible++;if(s.hit)row.hits++;}}else row.pending++;
+      groups.set(key,row);
+    }
+  }else if(kind==='horse'||kind==='jockey'){
+    const combosByEntry=new Map();
+    for(const link of m.links){const combo=m.comboBy.get(link.combination_id),entry=m.entryBy.get(link.entry_id);if(combo.race_id!==entry.race_id)continue;let cs=combosByEntry.get(entry.id);if(!cs){cs=new Map();combosByEntry.set(entry.id,cs);}cs.set(combo.id,combo);}
+    for(const entry of m.entries){
+      const race=m.raceBy.get(entry.race_id),horse=m.horseBy.get(entry.horse_id);
+      if(!race.race_date.startsWith(period)||!m.selected.has(entry.id)||kind==='horse'&&(!horse||horse.is_provisional))continue;
+      const name=kind==='horse'?horse.name:String(entry.jockey||'').normalize('NFKC').replace(/[\s　]+/g,''),key=kind==='horse'?horse.id:name;
+      if(!name)continue;
+      const row=groups.get(key)||{key,id:kind==='horse'?key:null,name,count:0,finished:0,wins:0,top3:0,missedTop3:0,unsettledTop3:0,main:0};row.count++;
+      if(m.finished(entry)){
+        row.finished++;
+        if(entry.status==='finished'&&entry.finish_position>0&&entry.finish_position<=3){
+          row.top3++;if(entry.finish_position===1)row.wins++;
+          const cs=[...(combosByEntry.get(entry.id)?.values()||[])];
+          if(!state(race).done)row.unsettledTop3++;
+          else if(cs.some(c=>Number(c.amount)>Number(c.refund||0))&&!cs.some(c=>Number(c.payout)>0))row.missedTop3++;
+        }
+      }
+      groups.set(key,row);
+    }
+    if(kind==='horse')for(const horse of m.horses){
+      if(horse.is_provisional)continue;
+      const main=m.horseStats(horse,period).best;
+      if(main){const row=groups.get(horse.id)||{key:horse.id,id:horse.id,name:horse.name,count:0,finished:0,wins:0,top3:0,missedTop3:0,unsettledTop3:0,main:0};row.main=main;groups.set(horse.id,row);}
+    }
+  }else return rankings(m,kind,period,minimum,metric);
+  const ratio=r=>financial?(r.amount?(r.payout+r.refund)/r.amount:-1):(r.finished?(metric==='rate'?r.wins:r.top3)/r.finished:-1);
+  const value=r=>metric==='rate'||metric==='top3rate'?ratio(r):metric==='best'?r.main:metric==='count'?r.count:metric==='wins'?r.wins:metric==='missedTop3'?r.missedTop3:metric==='hits'?r.hits:financial?r.net:r.top3;
+  return [...groups.values()].filter(r=>(financial?(metric==='count'?r.count:r.settled):metric==='best'?r.main:metric==='rate'||metric==='top3rate'?r.finished:r.count)>=minimum).sort((a,b)=>value(b)-value(a)||(financial?b.settled-a.settled:b.top3-a.top3||b.wins-a.wins)||b.count-a.count||a.name.localeCompare(b.name,'ja')||String(a.key).localeCompare(String(b.key)));
+}
+function rankingOverview(m,period='',minimum=1){
+  return Object.fromEntries(['horse','jockey','month','venue'].map(kind=>[kind,recordRankings(m,kind,period,minimum,kind==='month'||kind==='venue'?'net':'top3').slice(0,3)]));
 }
 
 
@@ -681,7 +734,7 @@ function home(){
   const t=totals(m),winningEntries=new Set(m.combos.filter(c=>c.finalized&&Number(c.payout)>0&&m.sums(m.raceBy.get(c.race_id)).done).flatMap(c=>m.comboHorses(c.id).map(e=>e.id))),chosen=m.horses.filter(h=>!h.is_provisional&&h.entries.some(e=>winningEntries.has(e.id)));let h=chosen.find(h=>h.id===memoryId);
   if(!h){h=chosen[Math.floor(Math.random()*chosen.length)];memoryId=h?.id;}
   const memories=h?.entries.filter(e=>winningEntries.has(e.id))||[],last=memories[Math.floor(Math.random()*memories.length)];
-  return `<p class="eyebrow">YOUR RACING ARCHIVE</p><h1>自分だけの競馬の記録。</h1><section class="home-totals"><small>確定収支</small><div class="lead">${net(t.net)}</div><p class="muted">確定した購入レースを集計 · 未確定 ${t.pending}レース</p><div class="grid">${[['購入金額',yen(t.amount)],['払戻金',yen(t.payout)],['返還金',yen(t.refund)],['回収率',pct(t.payout+t.refund,t.amount)],['的中率',pct(t.hits,t.denominator)],['購入レース',`${t.purchased}レース`]].map(([k,v])=>`<div class="metric"><small>${k}</small><strong>${v}</strong></div>`).join('')}</div><p class="note">収支＝払戻金＋返還金−購入金額。全額返還レースは的中率の分母から除外します。</p></section><div class="split"><section><h2>累計収支の推移</h2>${graph(t.trend)}</section><section><h2>最高払戻のレース</h2>${t.best?`<div class="lead positive">${yen(m.sums(t.best).payout)}</div>${raceCards([t.best])}`:noRecords('払戻金の記録はまだありません。')}</section></div>${automaticG1Info()}<section><div class="between"><h2>直近のレース</h2><a href="#races">すべて見る →</a></div>${raceCards(m.races.slice(0,5))}</section><section><div class="between"><h2>思い出の一頭</h2><button data-action="memory">別の一頭</button></div>${h?`<div class="profilehero">${photo(h)}<div><h2>${link('horse',h.id,h.name)}</h2><small>的中した買い目の馬</small><p>${link('race',last.race_id,m.raceBy.get(last.race_id).name)}<br><small>${m.raceBy.get(last.race_id).race_date} · ${last.finish_position?`${last.finish_position}着`:STATUSES[last.status]}</small></p></div></div>`:noRecords('的中した買い目の馬が、ここに表示されます。')}</section>`;
+  return `<h1>収支と記録</h1><section class="home-totals"><small>確定収支</small><div class="lead">${net(t.net)}</div><p class="muted">確定した購入レースを集計 · 未確定 ${t.pending}レース</p><div class="grid">${[['購入金額',yen(t.amount)],['払戻金',yen(t.payout)],['返還金',yen(t.refund)],['回収率',pct(t.payout+t.refund,t.amount)],['的中率',pct(t.hits,t.denominator)],['購入レース',`${t.purchased}レース`]].map(([k,v])=>`<div class="metric"><small>${k}</small><strong>${v}</strong></div>`).join('')}</div><p class="note">収支＝払戻金＋返還金−購入金額。全額返還レースは的中率の分母から除外します。</p></section><div class="split"><section><h2>累計収支の推移</h2>${graph(t.trend)}</section><section><h2>最高払戻のレース</h2>${t.best?`<div class="lead positive">${yen(m.sums(t.best).payout)}</div>${raceCards([t.best])}`:noRecords('払戻金の記録はまだありません。')}</section></div>${automaticG1Info()}<section><div class="between"><h2>直近のレース</h2><a href="#races">すべて見る →</a></div>${raceCards(m.races.slice(0,5))}</section><section><div class="between"><h2>思い出の一頭</h2><button data-action="memory">別の一頭</button></div>${h?`<div class="profilehero">${photo(h)}<div><h2>${link('horse',h.id,h.name)}</h2><small>的中した買い目の馬</small><p>${link('race',last.race_id,m.raceBy.get(last.race_id).name)}<br><small>${m.raceBy.get(last.race_id).race_date} · ${last.finish_position?`${last.finish_position}着`:STATUSES[last.status]}</small></p></div></div>`:noRecords('的中した買い目の馬が、ここに表示されます。')}</section>`;
 }
 function racesPage(params){
   const q=normalize(params.get('q')),period=getPeriod(params),venue=params.get('venue'),grade=params.get('grade'),result=params.get('result');
@@ -747,10 +800,29 @@ function horseDetail(id,params){
   }).join('')||noRecords()}</section>`;
 }
 function horseForm(h){return `<form data-form="horse" data-id="${h.id}"><div class="formgrid">${input('馬名','name',h.name,'text','required maxlength="120"')}${select('性別','sex',[['','未設定'],'牡','牝','セ',...(h.sex?[[h.sex,h.sex]]:[])],h.sex)}${input('生年月日（分かる場合）','birth_date',h.birth_date,'date')}${input('生年（誕生日が不明なら西暦）','birth_year',h.birth_year,'number','min="1800" max="2300"')}${['sire','dam','damsire','trainer','affiliation'].map((k,i)=>input(['父','母','母父','調教師','所属'][i],k,h[k])).join('')}${input('写真URL（利用許諾のあるHTTPS画像）','photo_url',h.photo_url,'url')}${input('外部情報URL（HTTPS）','external_url',h.external_url,'url')}</div><button class="primary">プロフィールを保存</button></form>`;}
+const rankingLabels={horse:'馬別',jockey:'騎手別',month:'月別',venue:'競馬場別',ticket:'券種別'};
+function rankingSummaries(period,minimum){
+  const overview=rankingOverview(m,period,minimum);
+  return '<div class="ranking-summaries">'+Object.entries(overview).map(([kind,rows])=>{
+    const financial=kind==='month'||kind==='venue';
+    return '<section class="ranking-summary" aria-label="'+rankingLabels[kind]+'の上位3件"><div class="ranking-card-title"><h2>'+rankingLabels[kind]+'</h2><small>'+(financial?'確定収支 TOP 3':'3着内回数 TOP 3')+'</small></div>'+(rows.length?'<ol>'+rows.map((r,i)=>'<li class="ranking-top-row"><span class="ranking-position">'+(i+1)+'</span><div class="ranking-name">'+(r.id?link('horse',r.id,r.name):'<strong>'+esc(r.name)+'</strong>')+'<small>'+(financial?'確定 '+r.settled+'レース · 回収率 '+pct(r.payout+r.refund,r.amount):'1着 '+r.wins+'回 · 未的中で3着内 '+r.missedTop3+'回')+'</small></div><div class="ranking-value">'+(financial?net(r.net):'<strong>'+r.top3+'<small>回</small></strong>')+'</div></li>').join('')+'</ol>':noRecords('集計対象の記録がありません。'))+'</section>';
+  }).join('')+'</div>';
+}
+function rankingPersonRow(r,i,metric){
+  const mainValue=metric==='rate'?pct(r.wins,r.finished):metric==='top3rate'?pct(r.top3,r.finished):metric==='best'?r.main+'回':metric==='count'?r.count+'回':metric==='wins'?r.wins+'回':metric==='missedTop3'?r.missedTop3+'回':r.top3+'回';
+  const stats=[['購入',r.count+'走'],['結果確定',r.finished+'走'],['1着',r.wins+'回'],['3着以内',r.top3+'回'],['未的中で3着内',r.missedTop3+'回'],['3着内率',pct(r.top3,r.finished)]];
+  return '<article class="ranking-detail-row"><div class="between"><div class="ranking-row-name"><span class="ranking-position">'+(i+1)+'</span>'+(r.id?link('horse',r.id,r.name):'<strong>'+esc(r.name)+'</strong>')+'</div><strong class="positive ranking-detail-value">'+mainValue+'</strong></div><dl class="ranking-stats">'+stats.map(([label,v])=>'<div><dt>'+label+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+(r.unsettledTop3?'<p class="ranking-pending">払戻未確定の3着内 '+r.unsettledTop3+'回（未的中の判定待ち）</p>':'')+'</article>';
+}
+function rankingMoneyRow(r,i,metric){
+  const mainValue=metric==='rate'?pct(r.payout+r.refund,r.amount):metric==='count'?r.count+'レース':metric==='hits'?r.hits+'レース':net(r.net);
+  return '<article class="ranking-detail-row"><div class="between"><div class="ranking-row-name"><span class="ranking-position">'+(i+1)+'</span><strong>'+esc(r.name)+'</strong></div><strong class="ranking-detail-value">'+mainValue+'</strong></div><dl class="ranking-stats">'+[['購入',yen(r.amount)],['払戻',yen(r.payout)],['返還',yen(r.refund)],['収支',yen(r.net)],['回収率',pct(r.payout+r.refund,r.amount)],['的中',r.hits+' / '+r.eligible+'レース']].map(([label,v])=>'<div><dt>'+label+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><p class="ranking-pending">確定 '+r.settled+'レース'+(r.pending?' · 金額未確定 '+r.pending+'レース':'')+'</p></article>';
+}
 function rankingPage(params){
-  const kind=params.get('kind')||'horse',metric=params.get('metric')||'count',period=getPeriod(params),minimum=Math.max(1,Number(params.get('minimum'))||1);
-  const rows=rankings(m,kind,period,minimum,metric);
-  return `<h1>マイランキング</h1><section><form data-filter="ranking"><div class="filters">${select('対象','kind',[['horse','競走馬'],['jockey','騎手'],['ticket','券種']],kind)}${select('並べ替え','metric',[['count','選択・購入回数'],['best','本命回数（競走馬）'],['rate','勝率・回収率']],metric)}${periodFilter(period)}${input('最低対象数','minimum',minimum,'number','min="1" max="100000"')}</div><button class="primary">集計する</button></form><p class="note">勝率は結果確定済みの出走数、回収率は確定買い目数で最低対象数を判定します。券種の回数は買い目単位、騎手は選択した馬への騎乗単位です。</p></section><section>${rows.map((r,i)=>`<article class="row between"><div><span class="num">${i+1}</span>${r.id?link('horse',r.id,r.name):esc(r.name)}<p class="muted">${r.count}回 · ${kind==='ticket'?`確定 ${r.settled}買い目 / 購入 ${yen(r.denominator)}`:`確定 ${r.denominator}走`}</p></div><strong class="positive">${metric==='rate'?pct(r.numerator,r.denominator):`${r.count}回`}</strong></article>`).join('')||noRecords('指定の条件に合う記録はありません。')}</section>`;
+  const kind=Object.hasOwn(rankingLabels,params.get('kind'))?params.get('kind'):'horse',financial=kind==='month'||kind==='venue',period=getPeriod(params),minimum=Math.max(1,Number(params.get('minimum'))||1);
+  const metrics=kind==='ticket'?[['count','購入買い目数'],['rate','回収率']]:financial?[['net','確定収支'],['rate','回収率'],['hits','的中レース数'],['count','購入レース数']]:[['top3','3着以内の回数'],['wins','1着の回数'],['missedTop3','未的中で3着内の回数'],['top3rate','3着内率'],['rate','勝率'],['count','購入した出走数'],...(kind==='horse'?[['best','本命回数']]:[])];
+  const metric=metrics.some(([v])=>v===params.get('metric'))?params.get('metric'):metrics[0][0],rows=recordRankings(m,kind,period,minimum,metric);
+  const details=rows.map((r,i)=>kind==='ticket'?'<article class="row between"><div><span class="ranking-position">'+(i+1)+'</span>'+esc(r.name)+'<p class="muted">'+r.count+'買い目 · 確定 '+r.settled+'買い目 / 購入 '+yen(r.denominator)+'</p></div><strong class="positive">'+(metric==='rate'?pct(r.numerator,r.denominator):r.count+'回')+'</strong></article>':financial?rankingMoneyRow(r,i,metric):rankingPersonRow(r,i,metric)).join('');
+  return '<h1>ランキング</h1><section class="ranking-filters"><form data-filter="ranking"><div class="filters">'+periodFilter(period)+input('最低対象数','minimum',minimum,'number','min="1" max="100000"')+select('詳しく見る','kind',Object.entries(rankingLabels),kind)+select('並べ替え','metric',metrics,metric)+'</div><button class="primary">集計する</button></form><p class="ranking-pending">上位3件は同じ期間・最低対象数で集計。馬・騎手は3着内回数順、月・競馬場は確定収支順です。</p></section>'+rankingSummaries(period,minimum)+'<details class="ranking-help"><summary>集計の見方</summary><p>馬・騎手は購入した馬の出走ごとに1回。同じ馬を複数の買い目で購入しても重複しません。1着・3着内は結果確定済みの出走を集計します。</p><p>「未的中で3着内」は、その馬を含む購入馬券に払戻がなく、3着以内に来た回数です。金額未確定・全額返還は含めません。別の馬の馬券が的中したレースでも、その馬の買い目だけで判定します。</p><p>月・競馬場の金額は確定レースだけを集計。収支＝払戻＋返還−購入金額です。最低対象数は、率では結果確定の出走数、収支では金額確定レース数、券種の回収率では確定買い目数に適用します。</p></details><section class="ranking-details"><h2>'+rankingLabels[kind]+'の一覧 <small>'+rows.length+'件</small></h2>'+ (details||noRecords('指定の条件に合う記録はありません。'))+'</section>';
 }
 function searchPage(params){
   const q=normalize(params.get('q'));let rs=[],hs=[];
@@ -763,7 +835,7 @@ function render(){
   if(name!=='roster')roster.leave();
   if(name!=='register')urlRegistration.reset();
   const pages={home,register,roster:()=>roster.render(params),search:()=>searchPage(params),races:()=>racesPage(params),horses:()=>horsesPage(params),race:()=>raceDetail(id),horse:()=>horseDetail(id,params),ranking:()=>rankingPage(params)};
-  app.innerHTML=(pages[name]||home)();document.title=`ZONO KEIBA — ${app.querySelector('h1')?.textContent||'自分だけの競馬の記録。'}`;
+  app.innerHTML=(pages[name]||home)();document.title=`ZONO KEIBA — ${app.querySelector('h1')?.textContent||'収支と記録'}`;
   nav.hidden=false;tools.innerHTML='<button data-action="search" aria-label="検索">⌕ 検索</button><button data-action="reload" aria-label="最新の記録に更新">↻</button><button data-action="logout">ログアウト</button>';
   nav.innerHTML=[['home','⌂','ホーム'],['horses','♞','マイホース'],['register','＋','登録'],['races','▤','レース履歴'],['ranking','♜','ランキング']].map(([p,i,t])=>`<a href="#${p}" ${name===p||(name==='race'&&p==='races')||(name==='horse'&&p==='horses')?'class="active" aria-current="page"':''}><span class="navicon" aria-hidden="true">${i}</span>${t}</a>`).join('');
   syncTopResults(app.querySelector('[data-form=results]'));
@@ -831,7 +903,7 @@ window.addEventListener('pageshow',event=>{if(!event.persisted)window.scrollTo(0
 window.addEventListener('offline',()=>message('オフラインです。保存にはインターネット接続が必要です。',true));
 function reset(){roster.reset();urlRegistration.reset();syncStatus=null;refreshReport=[];ready=false;session=null;raw={};m=null;memoryId=null;++loadGeneration;nav.hidden=true;nav.innerHTML='';tools.innerHTML='';}
 function login(){
-  nav.hidden=true;tools.innerHTML='';app.innerHTML='<section class="login"><p class="eyebrow">PRIVATE RACING ARCHIVE</p><h1>おかえりなさい。</h1><p class="muted">自分だけの競馬の記録を開きます。</p><form id="login">'+input('メールアドレス','email','','email','required autocomplete="username"')+input('パスワード','password','','password','required autocomplete="current-password"')+'<button class="primary">ログイン</button></form></section>';
+  nav.hidden=true;tools.innerHTML='';app.innerHTML='<section class="login"><p class="eyebrow">PRIVATE RACING ARCHIVE</p><h1>おかえりなさい。</h1><p class="muted">レースと収支の記録を確認できます。</p><form id="login">'+input('メールアドレス','email','','email','required autocomplete="username"')+input('パスワード','password','','password','required autocomplete="current-password"')+'<button class="primary">ログイン</button></form></section>';
   document.querySelector('#login').onsubmit=async e=>{
     e.preventDefault();if(busy)return;busy=true;const b=e.target.querySelector('button');b.disabled=true;message('');
     try{const f=new FormData(e.target);await query(db.auth.signInWithPassword({email:f.get('email'),password:f.get('password')}));busy=false;await start();}

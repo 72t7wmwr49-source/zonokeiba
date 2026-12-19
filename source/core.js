@@ -84,3 +84,52 @@ export function rankings(m,kind,period='',minimum=1,metric='count') {
   const rate=metric==='rate';
   return rows.filter(r=>(rate?(kind==='ticket'?r.settled:r.denominator):r.count)>=minimum).sort((a,b)=>rate?(b.numerator/b.denominator-a.numerator/a.denominator)||(b.count-a.count)||a.name.localeCompare(b.name,'ja'):b.count-a.count||a.name.localeCompare(b.name,'ja'));
 }
+
+// Rankings count each purchased runner once per race, across all ticket combinations.
+export function recordRankings(m,kind,period='',minimum=1,metric=kind==='month'||kind==='venue'?'net':'top3') {
+  minimum=Math.max(1,Number(minimum)||1);
+  const financial=kind==='month'||kind==='venue',states=new Map(),state=r=>{if(!states.has(r.id))states.set(r.id,m.sums(r));return states.get(r.id);};
+  const groups=new Map();
+  if(financial){
+    for(const race of m.races){
+      if(!race.race_date.startsWith(period))continue;
+      const s=state(race);if(!s.count)continue;
+      const key=kind==='month'?race.race_date.slice(0,7):race.venue,name=kind==='month'?key.slice(0,4)+'年'+Number(key.slice(5))+'月':key;
+      const row=groups.get(key)||{key,name,count:0,settled:0,pending:0,amount:0,payout:0,refund:0,net:0,hits:0,eligible:0};
+      row.count++;
+      if(s.done){row.settled++;for(const k of ['amount','payout','refund','net'])row[k]+=s[k];if(s.eligible){row.eligible++;if(s.hit)row.hits++;}}else row.pending++;
+      groups.set(key,row);
+    }
+  }else if(kind==='horse'||kind==='jockey'){
+    const combosByEntry=new Map();
+    for(const link of m.links){const combo=m.comboBy.get(link.combination_id),entry=m.entryBy.get(link.entry_id);if(combo.race_id!==entry.race_id)continue;let cs=combosByEntry.get(entry.id);if(!cs){cs=new Map();combosByEntry.set(entry.id,cs);}cs.set(combo.id,combo);}
+    for(const entry of m.entries){
+      const race=m.raceBy.get(entry.race_id),horse=m.horseBy.get(entry.horse_id);
+      if(!race.race_date.startsWith(period)||!m.selected.has(entry.id)||kind==='horse'&&(!horse||horse.is_provisional))continue;
+      const name=kind==='horse'?horse.name:String(entry.jockey||'').normalize('NFKC').replace(/[\s　]+/g,''),key=kind==='horse'?horse.id:name;
+      if(!name)continue;
+      const row=groups.get(key)||{key,id:kind==='horse'?key:null,name,count:0,finished:0,wins:0,top3:0,missedTop3:0,unsettledTop3:0,main:0};row.count++;
+      if(m.finished(entry)){
+        row.finished++;
+        if(entry.status==='finished'&&entry.finish_position>0&&entry.finish_position<=3){
+          row.top3++;if(entry.finish_position===1)row.wins++;
+          const cs=[...(combosByEntry.get(entry.id)?.values()||[])];
+          if(!state(race).done)row.unsettledTop3++;
+          else if(cs.some(c=>Number(c.amount)>Number(c.refund||0))&&!cs.some(c=>Number(c.payout)>0))row.missedTop3++;
+        }
+      }
+      groups.set(key,row);
+    }
+    if(kind==='horse')for(const horse of m.horses){
+      if(horse.is_provisional)continue;
+      const main=m.horseStats(horse,period).best;
+      if(main){const row=groups.get(horse.id)||{key:horse.id,id:horse.id,name:horse.name,count:0,finished:0,wins:0,top3:0,missedTop3:0,unsettledTop3:0,main:0};row.main=main;groups.set(horse.id,row);}
+    }
+  }else return rankings(m,kind,period,minimum,metric);
+  const ratio=r=>financial?(r.amount?(r.payout+r.refund)/r.amount:-1):(r.finished?(metric==='rate'?r.wins:r.top3)/r.finished:-1);
+  const value=r=>metric==='rate'||metric==='top3rate'?ratio(r):metric==='best'?r.main:metric==='count'?r.count:metric==='wins'?r.wins:metric==='missedTop3'?r.missedTop3:metric==='hits'?r.hits:financial?r.net:r.top3;
+  return [...groups.values()].filter(r=>(financial?(metric==='count'?r.count:r.settled):metric==='best'?r.main:metric==='rate'||metric==='top3rate'?r.finished:r.count)>=minimum).sort((a,b)=>value(b)-value(a)||(financial?b.settled-a.settled:b.top3-a.top3||b.wins-a.wins)||b.count-a.count||a.name.localeCompare(b.name,'ja')||String(a.key).localeCompare(String(b.key)));
+}
+export function rankingOverview(m,period='',minimum=1){
+  return Object.fromEntries(['horse','jockey','month','venue'].map(kind=>[kind,recordRankings(m,kind,period,minimum,kind==='month'||kind==='venue'?'net':'top3').slice(0,3)]));
+}

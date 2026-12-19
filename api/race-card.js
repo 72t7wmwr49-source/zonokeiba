@@ -43,6 +43,19 @@ function cells(row){return [...row.matchAll(/<(td|th)\b([^>]*)>([\s\S]*?)<\/\1\s
 function has(c,pattern){return c?.classes.some(k=>pattern.test(k));}
 function gate(cell){const alt=attr(cell?.html.match(/<img\b([^>]*)>/i)?.[1]||'','alt'),s=text(cell?.html||'');return Number(s.match(/^[1-8]$/)?.[0]||alt.match(/枠\s*([1-8])/)?.[1]||0)||null;}
 function sexAge(s){const m=text(s).match(/^(牡|牝|セ|セン|せん|騙|騸)\s*(\d{1,2})(?:\s*\/.*)?$/);return m?{sex:['牡','牝'].includes(m[1])?m[1]:'セ',age:Number(m[2])}:{sex:null,age:null};}
+function marketNumber(html,kind){
+  const value=text(html||'').replace(/[()（）]/g,'').replace(/(?:番)?人気|倍/g,'').trim();
+  if(kind==='popularity')return /^\d{1,2}$/.test(value)&&Number(value)>=1&&Number(value)<=18?Number(value):null;
+  return /^\d{1,6}(?:\.\d{1,3})?$/.test(value)&&Number(value)>=1&&Number(value)<=999999.9?Number(value):null;
+}
+function marketInfo(cs,horse,provider){
+  if(provider==='jra'){
+    const block=classHtml(horse.html,'odds'),odds=block===null?cs.find(c=>has(c,/^odds$/))?.html:classHtml(block,'num');
+    return {odds:marketNumber(odds,'odds'),popularity:marketNumber(block===null?cs.find(c=>has(c,/^pop$/))?.html:classHtml(block,'pop_rank'),'popularity')};
+  }
+  const odds=cs.find(c=>has(c,/^Odds$/)||(has(c,/^Popular$/)&&has(c,/^Txt_R$/)&&!has(c,/^Popular_Ninki$/))),rank=cs.find(c=>has(c,/^Popular_Ninki$/))||cs.find(c=>has(c,/^Popular$/)&&!has(c,/^Txt_R$/)&&!has(c,/^Odds$/));
+  return {odds:marketNumber(odds?.html,'odds'),popularity:marketNumber(rank?.html,'popularity')};
+}
 function linkText(html){const m=String(html).match(/<a\b[^>]*>([\s\S]*?)<\/a>/i);return text(m?m[1]:html).replace(/\s/g,'');}
 function expectedGate(n,total){if(total<=8)return n;const base=Math.floor(total/8),extra=total%8;let end=0;for(let g=1;g<=8;g++){end+=base+(g>8-extra?1:0);if(n<=end)return g;}return null;}
 function sourceInfo(html,spec){
@@ -78,7 +91,7 @@ function parseRaceCardHtml(input,spec){
     if(!Number.isInteger(n)||n<1||n>18||!name||name.length>40||/[<>]/.test(name)||!/[\p{L}]/u.test(name))throw new ImportError('馬番・馬名を確認できませんでした。枠順が未発表か、ページ形式が変わった可能性があります');
     if(jockey.length>40||jockey&&(!/[\p{L}]/u.test(jockey)||/^\d/.test(jockey)||/[<>]/.test(jockey)))throw new ImportError('騎手の列を確認できませんでした');
     const info=sexAge(age?.html||(spec.provider==='jra'?classHtml(rider?.html,'age'):'')||'');if(info.age!==null&&(info.age<0||info.age>40))throw new ImportError('年齢を確認できませんでした');
-    rows.push({horse_number:n,gate_number:gate(frame),name,jockey:jockey||null,sex:info.sex,age:info.age});
+    rows.push({horse_number:n,gate_number:gate(frame),name,jockey:jockey||null,sex:info.sex,age:info.age,...marketInfo(cs,horse,spec.provider)});
   }
   rows.sort((a,b)=>a.horse_number-b.horse_number);
   if(!rows.length||rows.length>18||rows.some((r,i)=>r.horse_number!==i+1))throw new ImportError('全頭の馬番を確認できませんでした。出馬表が公開済みか、別のレースのURLでないか確認してください');
@@ -86,6 +99,7 @@ function parseRaceCardHtml(input,spec){
   const data02=html.match(/<div\b[^>]*class\s*=\s*["'][^"']*\bRaceData02\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
   const stated=Number(text(data02||'').match(/(\d{1,2})頭/)?.[1]||0);if(stated&&stated!==rows.length)throw new ImportError('取得できた頭数と出馬表の頭数が一致しません。保存せず中止しました');
   const warnings=[];if(rows.some(r=>!r.jockey||!r.sex||r.age===null||!r.gate_number))warnings.push('取得元で未定または確認できない項目は空欄です。保存前に確認してください。');
+  if(rows.some(r=>r.odds===null||r.popularity===null))warnings.push('人気・単勝オッズが未掲載または取得できない馬は空欄です。既存の登録値は消しません。取得時点の値で、自動更新はしません。');
   if(spec.provider==='netkeiba')warnings.push('騎手名は取得元の略記を含みます。必要なら確認画面で修正できます。');
   return {version:1,source,rows,warnings};
 }
@@ -100,6 +114,31 @@ function decodePage(bytes,contentType){
   const encoding=/^(?:euc-jp|eucjp)$/.test(declared)?'euc-jp':/^(?:shift[-_]?jis|sjis|windows-31j|cp932)$/.test(declared)?'shift_jis':/^(?:utf-8|utf8|us-ascii)$/.test(declared)?'utf-8':null;
   if(!encoding)throw new ImportError('取得元の文字コードに対応できませんでした',502,'ENCODING');
   try{return new TextDecoder(encoding,{fatal:true}).decode(bytes);}catch{throw new ImportError('取得元の文字を正しく読み取れませんでした',502,'ENCODING');}
+}
+async function supplementNetkeibaMarket(card,spec,fetchImpl,signal){
+  const u=new URL('https://race.netkeiba.com/api/api_get_jra_odds.html');
+  for(const [key,value] of Object.entries({pid:'api_get_jra_odds',input:'UTF-8',output:'jsonp',race_id:spec.raceId,type:'1',action:'init',sort:'odds',compress:'0',callback:'zonoKeibaOdds'}))u.searchParams.set(key,value);
+  try{
+    const response=await fetchImpl(u.href,{redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(5000)]),headers:{'Accept':'application/json,text/javascript','User-Agent':SOURCE_USER_AGENT,'Referer':spec.url}});
+    if(!response.ok)throw Error('Unavailable');
+    const raw=new TextDecoder().decode(await readLimited(response,128000)),match=raw.trim().match(/^zonoKeibaOdds\((\{[\s\S]*\})\);?$/);
+    if(!match)throw Error('Unexpected response');
+    const data=JSON.parse(match[1]);
+    if(data.status==='yoso'){
+      card.rows.forEach(row=>{row.odds=null;row.popularity=null;});
+      card.warnings.push('発売前の予想オッズは取り込みません。人気・単勝オッズは発売開始後に再取得してください。');return;
+    }
+    const values=data.data?.odds?.['1'];if(!['result','middle'].includes(data.status)||!values||typeof values!=='object'||Array.isArray(values))throw Error('No actual odds');
+    const numbers=new Set(card.rows.map(row=>row.horse_number)),seen=new Set(),updates=[];
+    for(const [key,value] of Object.entries(values)){
+      const number=Number(key);if(!/^(?:0?[1-9]|1[0-8])$/.test(key)||!numbers.has(number)||seen.has(number)||!Array.isArray(value))throw Error('Horse number mismatch');
+      seen.add(number);updates.push({number,odds:marketNumber(value[0],'odds'),popularity:marketNumber(value[2],'popularity')});
+    }
+    for(const update of updates){const row=card.rows.find(row=>row.horse_number===update.number);row.odds=update.odds;row.popularity=update.popularity;}
+    if(card.rows.every(row=>row.odds!==null&&row.popularity!==null))card.warnings=card.warnings.filter(w=>!w.startsWith('人気・単勝オッズが未掲載'));
+  }catch{
+    card.warnings.push('人気・単勝オッズの追加取得ができませんでした。出走馬は取得済みです。空欄の項目は既存値を保持します。');
+  }
 }
 function createRaceCardHandler({fetchImpl=fetch,now=()=>Date.now(),timeoutMs=20000}={}){
   const cache=new Map(),lastRequest=new Map();
@@ -147,6 +186,7 @@ function createRaceCardHandler({fetchImpl=fetch,now=()=>Date.now(),timeoutMs=200
       }
       const contentType=response.headers.get('content-type')||'';if(!/text\/html|application\/xhtml\+xml/i.test(contentType))throw new ImportError('取得元が出馬表を返しませんでした',502,'UPSTREAM');
       const html=decodePage(await readLimited(response,MAX_BYTES),contentType),value=parseRaceCardHtml(html,spec);
+      if(spec.provider==='netkeiba'&&value.rows.some(row=>row.odds===null||row.popularity===null)&&/\$\.oddsUpdate\s*\(/.test(html))await supplementNetkeibaMarket(value,spec,fetchImpl,controller.signal);
       cache.set(spec.url,{value,expires:now()+15*60*1000});if(cache.size>32)cache.delete(cache.keys().next().value);
       return send(200,value);
     }catch(e){return send(e instanceof ImportError?e.status:controller.signal.aborted?504:502,{error:e instanceof ImportError?e.message:controller.signal.aborted?'取得に時間がかかりすぎたため中止しました。時間を置いてお試しください。':'ページを取得できませんでした。時間を置くか文字貼り付けを使ってください。',code:e instanceof ImportError?e.code:'CONNECTION'});}
@@ -158,3 +198,4 @@ module.exports.createRaceCardHandler=createRaceCardHandler;
 module.exports.normalizeRaceUrl=normalizeRaceUrl;
 module.exports.parseRaceCardHtml=parseRaceCardHtml;
 module.exports.decodePage=decodePage;
+module.exports.supplementNetkeibaMarket=supplementNetkeibaMarket;

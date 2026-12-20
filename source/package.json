@@ -1,6 +1,6 @@
 {
   "name": "zono-keiba",
-  "version": "6.9.0",
+  "version": "6.10.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "test:ui": "node tests/browser.mjs",
     "test:roster": "node tests/roster.mjs",
     "test:screens": "node tests/screens.mjs",
-    "test:all": "pnpm test && pnpm test:db && pnpm test:roster && pnpm test:info && pnpm test:url && pnpm test:market && pnpm test:official && pnpm test:ticket-display && pnpm test:screens && pnpm test:startup && pnpm test:auto-g1 && pnpm test:sw && pnpm test:url-race && pnpm test:graded && pnpm test:jradb && pnpm test:ranking",
+    "test:all": "pnpm test && pnpm test:db && pnpm test:roster && pnpm test:info && pnpm test:url && pnpm test:market && pnpm test:official && pnpm test:ticket-display && pnpm test:screens && pnpm test:startup && pnpm test:auto-g1 && pnpm test:sw && pnpm test:url-race && pnpm test:graded && pnpm test:jradb && pnpm test:ranking && pnpm test:jockey",
     "test:market": "node tests/market.mjs",
     "test:startup": "node tests/startup.mjs",
     "build:single": "node scripts/build-single.mjs",
@@ -23,7 +23,8 @@
     "test:url-race": "node tests/url-race-v68.mjs && node tests/refresh-existing-v68.mjs",
     "test:graded": "node tests/graded-refresh-v68.mjs",
     "test:jradb": "node tests/jradb-v68.mjs",
-    "test:ranking": "node --test tests/ranking-v69.test.js"
+    "test:ranking": "node --test tests/ranking-v69.test.js",
+    "test:jockey": "node --test tests/ranking-v610.test.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
